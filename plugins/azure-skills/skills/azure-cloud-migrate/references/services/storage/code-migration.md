@@ -65,7 +65,7 @@ After the last work item, run every check. Rate findings with the [severity rubr
 | Tests | `dotnet test`, `mvn test`, or `pytest`, with Azurite for Blob tests | All pass, and no assertion is weaker than before (Rule 15) |
 | Vulnerable packages | .NET: `dotnet list package --vulnerable --include-transitive`. Java: `mvn org.owasp:dependency-check-maven:check` (its first run downloads vulnerability data and is slow). Python: `pip-audit -r requirements.txt` | No added package has a known vulnerability. Report existing ones; don't fix them. |
 | Consistency | Review `git --no-pager diff <base-commit> HEAD` against `plan.md` | Each changed S3 call keeps its behavior or has a note; no forbidden substitution from the global rules; no unrelated changes |
-| Completeness | Rerun the inventory script on the same root, and run `git --no-pager grep -n "MIGRATION NOTE:"` | Complete conversion: no S3 reference outside a `MIGRATION NOTE:`. Dual mode: S3 references only on the S3 path, one read of the backend setting, and an Azure implementation for every S3 entry point. The note count equals the gap rows in `plan.md`; on a mismatch, add the missing rows or move decisions out of notes, then recount. |
+| Completeness | Rerun the inventory script on the same root, and run `git --no-pager grep -n "MIGRATION NOTE"` | Complete conversion: no S3 reference outside a `MIGRATION NOTE:`. Dual mode: S3 references only on the S3 path, one read of the backend setting, and an Azure implementation for every S3 entry point. Every hit is a literal `MIGRATION NOTE:`, and the count equals the gap rows in `plan.md`; on a mismatch, add the missing rows or move decisions out of notes, then recount. |
 
 Ignore inventory findings under `<workspace-root-basename>-azure/`.
 

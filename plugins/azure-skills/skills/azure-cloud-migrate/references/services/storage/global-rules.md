@@ -24,7 +24,7 @@ Every gap — a missing equivalent, a partial mapping, or a behavior change — 
 // MIGRATION NOTE: [Rule 13] S3 RestoreObject made a temporary copy for Days=7; Azure rehydrates permanently. Confirm the cost impact.
 ```
 
-- Use the language's comment prefix (`//` or `#`), keep the literal `MIGRATION NOTE:`, and cite the rule.
+- Use the language's comment prefix (`//` or `#`), keep the literal `MIGRATION NOTE:` with the rule in brackets after it, never `MIGRATION NOTE (Rule 6):`, so searches find every note.
 - Use notes only for gaps. Record ordinary decisions, such as the mode or the credential choice, in `plan.md`.
 - List every note in `plan.md` under gaps. **Reconciliation:** the number of `MIGRATION NOTE:` comments in the code equals the number of gaps in `plan.md`; a mismatch means the conversion is incomplete.
 

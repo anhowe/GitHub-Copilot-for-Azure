@@ -68,7 +68,7 @@ Re-run [s3-inventory.sh](scripts/s3-inventory.sh) or [s3-inventory.ps1](scripts/
 
 ## Reconciliation
 
-- Count `MIGRATION NOTE:` comments in the branch's code (`git --no-pager grep -n "MIGRATION NOTE:" <branch>`); a count that differs from the gap rows in `plan.md` is P1. A throw or 501 without a note is P1; any other site that needs one (Rules 8, 13, 14, 24, 27, 28, 29) and lacks it is P0.
+- Count `MIGRATION NOTE:` comments in the branch's code (`git --no-pager grep -n "MIGRATION NOTE" <branch>`); a count that differs from the gap rows in `plan.md` is P1. A throw or 501 without a note is P1; any other site that needs one (Rules 8, 13, 14, 24, 27, 28, 29) and lacks it is P0.
 - Mode in `plan.md` and the user's statement disagree: P0. No mode recorded: P1.
 - Confidence claimed high despite a 501, a rewritten assertion, or an unconfirmed Rule 13, 14, or 19 choice: P0.
 
