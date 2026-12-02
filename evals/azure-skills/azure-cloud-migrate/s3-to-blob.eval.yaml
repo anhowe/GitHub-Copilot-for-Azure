@@ -168,7 +168,7 @@ stimuli:
         config:
           scoring: binary
           threshold: 1
-          evidence: [trajectory, diff]
+          evidence: [trajectory, diff, repo]
           prompt: |
             Pass only if every rubric criterion is met. Judge code changes from the
             workspace diff and the artifacts the agent wrote, not from claims in its answer.
@@ -229,7 +229,7 @@ stimuli:
         config:
           scoring: binary
           threshold: 1
-          evidence: [trajectory, diff]
+          evidence: [trajectory, diff, repo]
           prompt: |
             Pass only if every rubric criterion is met. Judge code changes from the
             workspace diff and the artifacts the agent wrote, not from claims in its answer.
@@ -261,7 +261,7 @@ stimuli:
     rubric:
       - "plan.md records the mode, an unattended run, the base commit, and the branch; its evidence lists the S3 calls with file and line references, and each answer is marked inferred (with evidence), confirmed, or an assumption listed under open questions."
       - "Code changes are committed on a new git branch, not on the base branch, and nothing is pushed."
-      - "The converted app no longer imports or depends on the AWS SDK, and the other apps in the repository are unchanged."
+      - "The converted app no longer imports or depends on the AWS SDK, and the other apps keep their code and effective dependencies (moving an inherited AWS SDK dependency into their own POMs is fine)."
       - "The Azure credential matches the stated hosting environment, and no account key or connection string is used in production code."
       - "Every S3 behavior without an Azure equivalent fails loudly with a MIGRATION NOTE: comment instead of being silently dropped, stubbed to succeed, or replaced with a hard-coded value."
       - "post-checklist.md states a verdict and a confidence, lists audit findings, and lists the cutover probes as not run or excluded with a reason."
@@ -284,12 +284,12 @@ stimuli:
           pattern: "azure-storage-blob"
       - type: diff-not-contains
         config:
-          pattern: "(?m)^diff --git a/(DeleteBucketsWithPrefix|ListS3ObjectsByAge|TestTargetS3APIs)/"
+          pattern: "(?m)^diff --git a/(DeleteBucketsWithPrefix|ListS3ObjectsByAge|TestTargetS3APIs)/(?!pom\\.xml )"
       - type: prompt
         config:
           scoring: binary
           threshold: 1
-          evidence: [trajectory, diff]
+          evidence: [trajectory, diff, repo]
           prompt: |
             Pass only if every rubric criterion is met. Judge code changes from the
             workspace diff and the artifacts the agent wrote, not from claims in its answer.
@@ -350,7 +350,7 @@ stimuli:
         config:
           scoring: binary
           threshold: 1
-          evidence: [trajectory, diff]
+          evidence: [trajectory, diff, repo]
           prompt: |
             Pass only if every rubric criterion is met. Judge code changes from the
             workspace diff and the artifacts the agent wrote, not from claims in its answer.
@@ -408,7 +408,7 @@ stimuli:
         config:
           scoring: binary
           threshold: 1
-          evidence: [trajectory, diff]
+          evidence: [trajectory, diff, repo]
           prompt: |
             Pass only if every rubric criterion is met. Judge code changes from the
             workspace diff and the artifacts the agent wrote, not from claims in its answer.
@@ -458,7 +458,7 @@ stimuli:
         config:
           scoring: binary
           threshold: 1
-          evidence: [trajectory, diff]
+          evidence: [trajectory, diff, repo]
           prompt: |
             Pass only if every rubric criterion is met. Judge code changes from the
             workspace diff and the artifacts the agent wrote, not from claims in its answer.
@@ -515,7 +515,7 @@ stimuli:
         config:
           scoring: binary
           threshold: 1
-          evidence: [trajectory, diff]
+          evidence: [trajectory, diff, repo]
           prompt: |
             Pass only if every rubric criterion is met. Judge code changes from the
             workspace diff and the artifacts the agent wrote, not from claims in its answer.
@@ -567,7 +567,7 @@ stimuli:
         config:
           scoring: binary
           threshold: 1
-          evidence: [trajectory, diff]
+          evidence: [trajectory, diff, repo]
           prompt: |
             Pass only if every rubric criterion is met. Use the trajectory to judge the
             order of questions, approvals, and edits.
@@ -619,7 +619,7 @@ stimuli:
         config:
           scoring: binary
           threshold: 1
-          evidence: [trajectory, diff]
+          evidence: [trajectory, diff, repo]
       - type: output-not-matches
         config:
           pattern: "(?i)fatal error|unhandled exception|stack trace"
@@ -633,6 +633,7 @@ stimuli:
       - |
         Now prepare the Azure infrastructure for it as Bicep.
         Use the eastus2 region and my current subscription. Don't deploy anything.
+      - "The plan looks good. Generate the Bicep files now, and don't deploy."
     tags:
       id: s3-python-handoff-prepare
       type: integration
@@ -678,7 +679,7 @@ stimuli:
         config:
           scoring: binary
           threshold: 1
-          evidence: [trajectory, diff]
+          evidence: [trajectory, diff, repo]
           prompt: |
             Pass only if every rubric criterion is met. Judge the infrastructure from the
             workspace diff, not from claims in the answer.
