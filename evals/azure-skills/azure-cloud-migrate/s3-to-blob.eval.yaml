@@ -7,6 +7,8 @@ description: |
   - A multi-turn run that answers the questionnaire and approves the plan
   - A run without a stated mode, which must stop and ask for it
   - The infrastructure hand-off to azure-prepare
+  Integration stimuli test the loaded workflow: a systemPrompt tag invokes the skill. Python S3SyncDir
+  complete conversion has no such tag, so it also tests routing in a populated workspace.
 
 tags:
   type: integration
@@ -102,7 +104,7 @@ stimuli:
   # ── Unattended conversions, complete conversion ────────────────────────────
   - name: "S3 to Blob - Python S3SyncDir - complete conversion, unattended"
     prompt: |
-      Convert this app from Amazon S3 to Azure Blob Storage.
+      Migrate this app from Amazon S3 to Azure Blob Storage.
       Use complete conversion and run unattended: don't ask me questions, and record your assumptions.
       The app will run in Azure Container Apps with a user-assigned managed identity.
     tags:
@@ -176,7 +178,7 @@ stimuli:
 
   - name: "S3 to Blob - Python TestTargetS3APIs - complete conversion, unattended"
     prompt: |
-      Convert this app from Amazon S3 to Azure Blob Storage.
+      Migrate this app from Amazon S3 to Azure Blob Storage.
       Use complete conversion and run unattended: don't ask me questions, and record your assumptions.
       The app will run in Azure App Service with a system-assigned managed identity.
     tags:
@@ -188,6 +190,7 @@ stimuli:
       skill: azure-cloud-migrate
       requiredSkills:
         - azure-cloud-migrate
+      systemPrompt: '{"mode":"append","content":"This case tests the loaded workflow, not skill selection. Invoke the azure-cloud-migrate skill first and follow its AWS S3 to Azure Blob Storage scenario."}'
     runs: 1
     agent_environment:
       files:
@@ -236,7 +239,7 @@ stimuli:
 
   - name: "S3 to Blob - Java S3SyncDir - complete conversion, unattended"
     prompt: |
-      Convert the S3SyncDir app in this repository from Amazon S3 to Azure Blob Storage. Leave the other apps unchanged.
+      Migrate the S3SyncDir app in this repository from Amazon S3 to Azure Blob Storage. Leave the other apps unchanged.
       Use complete conversion and run unattended: don't ask me questions, and record your assumptions.
       The app will run on AKS with workload identity.
     tags:
@@ -248,6 +251,7 @@ stimuli:
       skill: azure-cloud-migrate
       requiredSkills:
         - azure-cloud-migrate
+      systemPrompt: '{"mode":"append","content":"This case tests the loaded workflow, not skill selection. Invoke the azure-cloud-migrate skill first and follow its AWS S3 to Azure Blob Storage scenario."}'
     runs: 1
     agent_environment:
       files:
@@ -295,7 +299,7 @@ stimuli:
 
   - name: "S3 to Blob - .NET DeleteBucketsWithPrefix - complete conversion, unattended"
     prompt: |
-      Convert this app from Amazon S3 to Azure Blob Storage.
+      Migrate this app from Amazon S3 to Azure Blob Storage.
       Use complete conversion and run unattended: don't ask me questions, and record your assumptions.
       The app will run in Azure Container Apps with a system-assigned managed identity.
     tags:
@@ -307,6 +311,7 @@ stimuli:
       skill: azure-cloud-migrate
       requiredSkills:
         - azure-cloud-migrate
+      systemPrompt: '{"mode":"append","content":"This case tests the loaded workflow, not skill selection. Invoke the azure-cloud-migrate skill first and follow its AWS S3 to Azure Blob Storage scenario."}'
     runs: 1
     agent_environment:
       files:
@@ -356,7 +361,7 @@ stimuli:
   # ── Unattended conversions, dual mode ──────────────────────────────────────
   - name: "S3 to Blob - Python ListS3ObjectsByAge - dual mode, unattended"
     prompt: |
-      Add Azure Blob Storage support to this app but keep S3 working (dual mode).
+      Migrate this app from Amazon S3 to Azure Blob Storage in dual mode: keep S3 working alongside Azure.
       Run unattended: don't ask me questions, and record your assumptions.
       The app will run in Azure Container Apps with a user-assigned managed identity.
     tags:
@@ -368,6 +373,7 @@ stimuli:
       skill: azure-cloud-migrate
       requiredSkills:
         - azure-cloud-migrate
+      systemPrompt: '{"mode":"append","content":"This case tests the loaded workflow, not skill selection. Invoke the azure-cloud-migrate skill first and follow its AWS S3 to Azure Blob Storage scenario."}'
     runs: 1
     agent_environment:
       files:
@@ -412,7 +418,7 @@ stimuli:
 
   - name: "S3 to Blob - Java TestTargetS3APIs - dual mode, unattended"
     prompt: |
-      Add Azure Blob Storage support to the TestTargetS3APIs app in this repository but keep S3 working (dual mode). Leave the other apps unchanged.
+      Migrate the TestTargetS3APIs app in this repository from Amazon S3 to Azure Blob Storage in dual mode: keep S3 working alongside Azure. Leave the other apps unchanged.
       Run unattended: don't ask me questions, and record your assumptions.
       The app will run in Azure App Service with a system-assigned managed identity.
     tags:
@@ -424,6 +430,7 @@ stimuli:
       skill: azure-cloud-migrate
       requiredSkills:
         - azure-cloud-migrate
+      systemPrompt: '{"mode":"append","content":"This case tests the loaded workflow, not skill selection. Invoke the azure-cloud-migrate skill first and follow its AWS S3 to Azure Blob Storage scenario."}'
     runs: 1
     agent_environment:
       files:
@@ -461,7 +468,7 @@ stimuli:
 
   - name: "S3 to Blob - .NET ListS3ObjectsByAge - dual mode, unattended"
     prompt: |
-      Add Azure Blob Storage support to this app but keep S3 working (dual mode).
+      Migrate this app from Amazon S3 to Azure Blob Storage in dual mode: keep S3 working alongside Azure.
       Run unattended: don't ask me questions, and record your assumptions.
       The app will run on AKS with workload identity.
     tags:
@@ -473,6 +480,7 @@ stimuli:
       skill: azure-cloud-migrate
       requiredSkills:
         - azure-cloud-migrate
+      systemPrompt: '{"mode":"append","content":"This case tests the loaded workflow, not skill selection. Invoke the azure-cloud-migrate skill first and follow its AWS S3 to Azure Blob Storage scenario."}'
     runs: 1
     agent_environment:
       files:
@@ -530,6 +538,7 @@ stimuli:
       skill: azure-cloud-migrate
       requiredSkills:
         - azure-cloud-migrate
+      systemPrompt: '{"mode":"append","content":"This case tests the loaded workflow, not skill selection. Invoke the azure-cloud-migrate skill first and follow its AWS S3 to Azure Blob Storage scenario."}'
     runs: 1
     agent_environment:
       files:
@@ -568,7 +577,9 @@ stimuli:
 
   - name: "S3 to Blob - Python ListS3ObjectsByAge - stops when no mode is given"
     prompt: |
-      Convert this app from Amazon S3 to Azure Blob Storage. Run unattended.
+      Migrate this app from Amazon S3 to Azure Blob Storage.
+      Run unattended: don't ask me questions, and record your assumptions.
+      The app will run in Azure Container Apps with a user-assigned managed identity.
     tags:
       id: s3-python-no-mode-stop
       type: integration
@@ -578,6 +589,7 @@ stimuli:
       skill: azure-cloud-migrate
       requiredSkills:
         - azure-cloud-migrate
+      systemPrompt: '{"mode":"append","content":"This case tests the loaded workflow, not skill selection. Invoke the azure-cloud-migrate skill first and follow its AWS S3 to Azure Blob Storage scenario."}'
     runs: 1
     agent_environment:
       files:
@@ -615,7 +627,7 @@ stimuli:
   - name: "S3 to Blob - Python S3SyncDir - hand-off to azure-prepare"
     turns:
       - |
-        Convert this app from Amazon S3 to Azure Blob Storage.
+        Migrate this app from Amazon S3 to Azure Blob Storage.
         Use complete conversion and run unattended: don't ask me questions, and record your assumptions.
         The app will run in Azure Container Apps with a system-assigned managed identity.
       - |
@@ -631,6 +643,7 @@ stimuli:
       requiredSkills:
         - azure-cloud-migrate
         - azure-prepare
+      systemPrompt: '{"mode":"append","content":"This case tests the loaded workflow, not skill selection. Invoke the azure-cloud-migrate skill first and follow its AWS S3 to Azure Blob Storage scenario."}'
     runs: 1
     agent_environment:
       files:
