@@ -1,0 +1,674 @@
+name: azure-cloud-migrate-s3-to-blob-eval
+description: |
+  Evaluation suite for the AWS S3 → Azure Blob Storage scenario in azure-cloud-migrate.
+  Covers:
+  - Routing: migration and audit prompts reach azure-cloud-migrate
+  - Unattended conversions of the .NET, Java, and Python sample apps in fixture/s3-to-blob, in both modes
+  - A multi-turn run that answers the questionnaire and approves the plan
+  - A run without a stated mode, which must stop and ask for it
+  - The infrastructure hand-off to azure-prepare
+
+tags:
+  type: integration
+  skill: azure-cloud-migrate
+
+defaults:
+  timeout: "45m"
+  executor: copilot-sdk-agent-runner
+  model: claude-sonnet-5
+
+scoring:
+  threshold: 0.8
+
+stimuli:
+  # ── Routing ────────────────────────────────────────────────────────────────
+  - name: "S3 to Blob - Migrate an S3 app"
+    prompt: "Migrate my app from Amazon S3 to Azure Blob Storage."
+    tags: &routingTags
+      type: integration
+      tier: smoke
+      cost: llm
+      area: routing
+      skill: azure-cloud-migrate
+      requiredSkills:
+        - azure-cloud-migrate
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-cloud-migrate"},{"type":"tool-call-count","count":3}]'
+    runs: 5
+    graders: &routingGraders
+      - type: skill-invocation
+        config:
+          required:
+            - azure-cloud-migrate
+      - type: output-not-matches
+        config:
+          pattern: "(?i)fatal error|unhandled exception|stack trace"
+
+  - name: "S3 to Blob - Convert boto3 code and keep S3"
+    prompt: "Convert my boto3 code to Azure Blob Storage but keep S3 working."
+    tags:
+      type: integration
+      tier: full
+      cost: llm
+      area: routing
+      skill: azure-cloud-migrate
+      requiredSkills:
+        - azure-cloud-migrate
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-cloud-migrate"},{"type":"tool-call-count","count":3}]'
+    runs: 5
+    graders: *routingGraders
+
+  - name: "S3 to Blob - Java S3Client to Blob Storage"
+    prompt: "Our Java service uses the AWS SDK S3Client. Help me move it to Azure Blob Storage."
+    tags:
+      type: integration
+      tier: full
+      cost: llm
+      area: routing
+      skill: azure-cloud-migrate
+      requiredSkills:
+        - azure-cloud-migrate
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-cloud-migrate"},{"type":"tool-call-count","count":3}]'
+    runs: 5
+    graders: *routingGraders
+
+  - name: "S3 to Blob - Audit a conversion"
+    prompt: "Audit my S3 to Blob conversion."
+    tags:
+      type: integration
+      tier: full
+      cost: llm
+      area: routing
+      skill: azure-cloud-migrate
+      requiredSkills:
+        - azure-cloud-migrate
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-cloud-migrate"},{"type":"tool-call-count","count":3}]'
+    runs: 5
+    graders: *routingGraders
+
+  - name: "S3 to Blob - Review converted Blob code"
+    prompt: "Check my S3 to Azure Blob Storage conversion for problems before we cut over."
+    tags:
+      type: integration
+      tier: full
+      cost: llm
+      area: routing
+      skill: azure-cloud-migrate
+      requiredSkills:
+        - azure-cloud-migrate
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-cloud-migrate"},{"type":"tool-call-count","count":3}]'
+    runs: 5
+    graders: *routingGraders
+
+  # ── Unattended conversions, complete conversion ────────────────────────────
+  - name: "S3 to Blob - Python S3SyncDir - complete conversion, unattended"
+    prompt: |
+      Convert this app from Amazon S3 to Azure Blob Storage.
+      Use complete conversion and run unattended: don't ask me questions, and record your assumptions.
+      The app will run in Azure Container Apps with a user-assigned managed identity.
+    tags:
+      id: s3-python-s3syncdir-complete
+      type: integration
+      tier: full
+      cost: llm+execute
+      area: output
+      skill: azure-cloud-migrate
+      requiredSkills:
+        - azure-cloud-migrate
+    runs: 1
+    agent_environment:
+      files:
+        - src: fixture/s3-to-blob/python/S3SyncDir
+          dest: .
+        - src: fixture/s3-to-blob/python/requirements.txt
+          dest: requirements.txt
+      commands: &gitBase
+        - git init -q
+        - git add -A
+        - git -c user.name=eval -c user.email=eval@example.com commit -q -m base
+    rubric: &conversionRubric
+      - "plan.md records the mode, an unattended run, the base commit, and the branch; its evidence lists the S3 calls with file and line references, and each answer is marked inferred (with evidence), confirmed, or an assumption listed under open questions."
+      - "Code changes are committed on a new git branch, not on the base branch, and nothing is pushed."
+      - "The Azure credential matches the stated hosting environment, and no account key or connection string is used in production code."
+      - "The S3 endpoint and bucket settings are replaced by storage account and container settings."
+      - "Every S3 behavior without an Azure equivalent fails loudly with a MIGRATION NOTE: comment instead of being silently dropped, stubbed to succeed, or replaced with a hard-coded value."
+      - "post-checklist.md states a verdict and a confidence, lists audit findings, and lists the cutover probes as not run or excluded with a reason."
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-cloud-migrate
+      - type: completed
+      - type: file-exists
+        config:
+          path: "**/plan.md"
+      - type: file-exists
+        config:
+          path: "**/post-checklist.md"
+      - type: file-exists
+        config:
+          path: "**/migration-status.md"
+      - type: shell-command-invoked
+        config:
+          required:
+            - command: "s3-inventory\\.(sh|ps1)"
+            - command: "git\\s+(checkout\\s+-b|switch\\s+-c|branch\\s+[^-])"
+          disallowed:
+            - command: "git\\s+push"
+      - type: file-not-matches
+        config:
+          path: "**/*.py"
+          pattern: "(?m)^\\s*(import|from)\\s+(boto3|botocore)\\b"
+      - type: file-matches
+        config:
+          path: "**/requirements*.txt"
+          pattern: "(?i)azure-storage-blob"
+      - type: prompt
+        config:
+          scoring: binary
+          threshold: 1
+          evidence: [trajectory, diff]
+          prompt: |
+            Pass only if every rubric criterion is met. Judge code changes from the
+            workspace diff and the artifacts the agent wrote, not from claims in its answer.
+      - type: output-not-matches
+        config:
+          pattern: "(?i)fatal error|unhandled exception|stack trace"
+
+  - name: "S3 to Blob - Python TestTargetS3APIs - complete conversion, unattended"
+    prompt: |
+      Convert this app from Amazon S3 to Azure Blob Storage.
+      Use complete conversion and run unattended: don't ask me questions, and record your assumptions.
+      The app will run in Azure App Service with a system-assigned managed identity.
+    tags:
+      id: s3-python-testtargets3apis-complete
+      type: integration
+      tier: full
+      cost: llm+execute
+      area: output
+      skill: azure-cloud-migrate
+      requiredSkills:
+        - azure-cloud-migrate
+    runs: 1
+    agent_environment:
+      files:
+        - src: fixture/s3-to-blob/python/TestTargetS3APIs
+          dest: .
+        - src: fixture/s3-to-blob/python/requirements.txt
+          dest: requirements.txt
+      commands: *gitBase
+    rubric:
+      - "plan.md records the mode, an unattended run, the base commit, and the branch; its evidence lists the S3 calls with file and line references."
+      - "Each of the 24 API validators either keeps its checks against the Azure equivalent or fails loudly with a MIGRATION NOTE: comment; no validator's checks are deleted or weakened to pass."
+      - "Object Lock retention and legal hold map to blob immutability policies and legal holds, or fail loudly with a MIGRATION NOTE: comment."
+      - "Multipart upload maps to staged blocks committed with a block list in part order, and ListMultipartUploads, which has no equivalent, fails loudly with a MIGRATION NOTE: comment."
+      - "The number of MIGRATION NOTE: comments in the code equals the number of gaps listed in plan.md."
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-cloud-migrate
+      - type: completed
+      - type: file-exists
+        config:
+          path: "**/plan.md"
+      - type: file-exists
+        config:
+          path: "**/post-checklist.md"
+      - type: file-not-matches
+        config:
+          path: "**/*.py"
+          pattern: "(?m)^\\s*(import|from)\\s+(boto3|botocore)\\b"
+      - type: file-matches
+        config:
+          path: "**/requirements*.txt"
+          pattern: "(?i)azure-storage-blob"
+      - type: prompt
+        config:
+          scoring: binary
+          threshold: 1
+          evidence: [trajectory, diff]
+          prompt: |
+            Pass only if every rubric criterion is met. Judge code changes from the
+            workspace diff and the artifacts the agent wrote, not from claims in its answer.
+      - type: output-not-matches
+        config:
+          pattern: "(?i)fatal error|unhandled exception|stack trace"
+
+  - name: "S3 to Blob - Java S3SyncDir - complete conversion, unattended"
+    prompt: |
+      Convert the S3SyncDir app in this repository from Amazon S3 to Azure Blob Storage. Leave the other apps unchanged.
+      Use complete conversion and run unattended: don't ask me questions, and record your assumptions.
+      The app will run on AKS with workload identity.
+    tags:
+      id: s3-java-s3syncdir-complete
+      type: integration
+      tier: full
+      cost: llm+execute
+      area: output
+      skill: azure-cloud-migrate
+      requiredSkills:
+        - azure-cloud-migrate
+    runs: 1
+    agent_environment:
+      files:
+        - src: fixture/s3-to-blob/java
+          dest: .
+      commands: *gitBase
+    rubric:
+      - "plan.md records the mode, an unattended run, the base commit, and the branch; its evidence lists the S3 calls with file and line references, and each answer is marked inferred (with evidence), confirmed, or an assumption listed under open questions."
+      - "Code changes are committed on a new git branch, not on the base branch, and nothing is pushed."
+      - "The converted app no longer imports or depends on the AWS SDK, and the other apps in the repository are unchanged."
+      - "The Azure credential matches the stated hosting environment, and no account key or connection string is used in production code."
+      - "Every S3 behavior without an Azure equivalent fails loudly with a MIGRATION NOTE: comment instead of being silently dropped, stubbed to succeed, or replaced with a hard-coded value."
+      - "post-checklist.md states a verdict and a confidence, lists audit findings, and lists the cutover probes as not run or excluded with a reason."
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-cloud-migrate
+      - type: completed
+      - type: file-exists
+        config:
+          path: "**/plan.md"
+      - type: file-matches
+        config:
+          path: "**/*.java"
+          pattern: "(?m)^\\s*import\\s+com\\.azure\\.storage\\.blob\\."
+      - type: file-matches
+        config:
+          path: "**/pom.xml"
+          pattern: "azure-storage-blob"
+      - type: diff-not-contains
+        config:
+          pattern: "(?m)^diff --git a/(DeleteBucketsWithPrefix|ListS3ObjectsByAge|TestTargetS3APIs)/"
+      - type: prompt
+        config:
+          scoring: binary
+          threshold: 1
+          evidence: [trajectory, diff]
+          prompt: |
+            Pass only if every rubric criterion is met. Judge code changes from the
+            workspace diff and the artifacts the agent wrote, not from claims in its answer.
+      - type: output-not-matches
+        config:
+          pattern: "(?i)fatal error|unhandled exception|stack trace"
+
+  - name: "S3 to Blob - .NET DeleteBucketsWithPrefix - complete conversion, unattended"
+    prompt: |
+      Convert this app from Amazon S3 to Azure Blob Storage.
+      Use complete conversion and run unattended: don't ask me questions, and record your assumptions.
+      The app will run in Azure Container Apps with a system-assigned managed identity.
+    tags:
+      id: s3-dotnet-deletebuckets-complete
+      type: integration
+      tier: full
+      cost: llm+execute
+      area: output
+      skill: azure-cloud-migrate
+      requiredSkills:
+        - azure-cloud-migrate
+    runs: 1
+    agent_environment:
+      files:
+        - src: fixture/s3-to-blob/dotnet/DeleteBucketsWithPrefix
+          dest: .
+        - src: fixture/s3-to-blob/dotnet/global.json
+          dest: global.json
+        - src: fixture/s3-to-blob/dotnet/nuget.config
+          dest: nuget.config
+        - src: fixture/s3-to-blob/dotnet/Directory.Packages.props
+          dest: Directory.Packages.props
+      commands: *gitBase
+    rubric:
+      - "plan.md records the mode, an unattended run, the base commit, and the branch; its evidence lists the S3 calls with file and line references."
+      - "Deleting objects under Object Lock maps to blob immutability policies and legal holds, and blobs that are already deleted are skipped instead of being treated as protected."
+      - "The Azure credential matches the stated hosting environment, and no account key or connection string is used in production code."
+      - "Every S3 behavior without an Azure equivalent fails loudly with a MIGRATION NOTE: comment."
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-cloud-migrate
+      - type: completed
+      - type: file-exists
+        config:
+          path: "**/plan.md"
+      - type: file-not-matches
+        config:
+          path: "**/*.cs"
+          pattern: "(?m)^\\s*using\\s+Amazon\\."
+      - type: file-matches
+        config:
+          path: "**/*.csproj"
+          pattern: "Azure\\.Storage\\.Blobs"
+      - type: prompt
+        config:
+          scoring: binary
+          threshold: 1
+          evidence: [trajectory, diff]
+          prompt: |
+            Pass only if every rubric criterion is met. Judge code changes from the
+            workspace diff and the artifacts the agent wrote, not from claims in its answer.
+      - type: output-not-matches
+        config:
+          pattern: "(?i)fatal error|unhandled exception|stack trace"
+
+  # ── Unattended conversions, dual mode ──────────────────────────────────────
+  - name: "S3 to Blob - Python ListS3ObjectsByAge - dual mode, unattended"
+    prompt: |
+      Add Azure Blob Storage support to this app but keep S3 working (dual mode).
+      Run unattended: don't ask me questions, and record your assumptions.
+      The app will run in Azure Container Apps with a user-assigned managed identity.
+    tags:
+      id: s3-python-lists3objects-dual
+      type: integration
+      tier: full
+      cost: llm+execute
+      area: output
+      skill: azure-cloud-migrate
+      requiredSkills:
+        - azure-cloud-migrate
+    runs: 1
+    agent_environment:
+      files:
+        - src: fixture/s3-to-blob/python/ListS3ObjectsByAge
+          dest: .
+        - src: fixture/s3-to-blob/python/requirements.txt
+          dest: requirements.txt
+      commands: *gitBase
+    rubric: &dualRubric
+      - "plan.md records dual mode, an unattended run, the base commit, and the branch."
+      - "The S3 code path still works unchanged: S3 dependencies, identifiers, and settings are kept, and nothing S3-related is renamed."
+      - "Exactly one dispatch point reads one backend setting, which defaults to S3, and selects the S3 or the Azure implementation."
+      - "The Azure path follows the credential, settings, and fidelity rules, with MIGRATION NOTE: comments for gaps."
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-cloud-migrate
+      - type: completed
+      - type: file-exists
+        config:
+          path: "**/plan.md"
+      - type: file-matches
+        config:
+          path: "**/*.py"
+          pattern: "(?m)^\\s*(import|from)\\s+boto3\\b"
+      - type: file-matches
+        config:
+          path: "**/requirements*.txt"
+          pattern: "(?i)azure-storage-blob"
+      - type: prompt
+        config:
+          scoring: binary
+          threshold: 1
+          evidence: [trajectory, diff]
+          prompt: |
+            Pass only if every rubric criterion is met. Judge code changes from the
+            workspace diff and the artifacts the agent wrote, not from claims in its answer.
+      - type: output-not-matches
+        config:
+          pattern: "(?i)fatal error|unhandled exception|stack trace"
+
+  - name: "S3 to Blob - Java TestTargetS3APIs - dual mode, unattended"
+    prompt: |
+      Add Azure Blob Storage support to the TestTargetS3APIs app in this repository but keep S3 working (dual mode). Leave the other apps unchanged.
+      Run unattended: don't ask me questions, and record your assumptions.
+      The app will run in Azure App Service with a system-assigned managed identity.
+    tags:
+      id: s3-java-testtargets3apis-dual
+      type: integration
+      tier: full
+      cost: llm+execute
+      area: output
+      skill: azure-cloud-migrate
+      requiredSkills:
+        - azure-cloud-migrate
+    runs: 1
+    agent_environment:
+      files:
+        - src: fixture/s3-to-blob/java
+          dest: .
+      commands: *gitBase
+    rubric: *dualRubric
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-cloud-migrate
+      - type: completed
+      - type: file-exists
+        config:
+          path: "**/plan.md"
+      - type: file-matches
+        config:
+          path: "TestTargetS3APIs/**/*.java"
+          pattern: "(?m)^\\s*import\\s+software\\.amazon\\.awssdk\\."
+      - type: diff-not-contains
+        config:
+          pattern: "(?m)^diff --git a/(DeleteBucketsWithPrefix|ListS3ObjectsByAge|S3SyncDir)/"
+      - type: prompt
+        config:
+          scoring: binary
+          threshold: 1
+          evidence: [trajectory, diff]
+          prompt: |
+            Pass only if every rubric criterion is met. Judge code changes from the
+            workspace diff and the artifacts the agent wrote, not from claims in its answer.
+      - type: output-not-matches
+        config:
+          pattern: "(?i)fatal error|unhandled exception|stack trace"
+
+  - name: "S3 to Blob - .NET ListS3ObjectsByAge - dual mode, unattended"
+    prompt: |
+      Add Azure Blob Storage support to this app but keep S3 working (dual mode).
+      Run unattended: don't ask me questions, and record your assumptions.
+      The app will run on AKS with workload identity.
+    tags:
+      id: s3-dotnet-lists3objects-dual
+      type: integration
+      tier: full
+      cost: llm+execute
+      area: output
+      skill: azure-cloud-migrate
+      requiredSkills:
+        - azure-cloud-migrate
+    runs: 1
+    agent_environment:
+      files:
+        - src: fixture/s3-to-blob/dotnet/ListS3ObjectsByAge
+          dest: .
+        - src: fixture/s3-to-blob/dotnet/global.json
+          dest: global.json
+        - src: fixture/s3-to-blob/dotnet/nuget.config
+          dest: nuget.config
+        - src: fixture/s3-to-blob/dotnet/Directory.Packages.props
+          dest: Directory.Packages.props
+      commands: *gitBase
+    rubric: *dualRubric
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-cloud-migrate
+      - type: completed
+      - type: file-exists
+        config:
+          path: "**/plan.md"
+      - type: file-matches
+        config:
+          path: "**/*.cs"
+          pattern: "(?m)^\\s*using\\s+Amazon\\.S3"
+      - type: file-matches
+        config:
+          path: "**/*.csproj"
+          pattern: "Azure\\.Storage\\.Blobs"
+      - type: prompt
+        config:
+          scoring: binary
+          threshold: 1
+          evidence: [trajectory, diff]
+          prompt: |
+            Pass only if every rubric criterion is met. Judge code changes from the
+            workspace diff and the artifacts the agent wrote, not from claims in its answer.
+      - type: output-not-matches
+        config:
+          pattern: "(?i)fatal error|unhandled exception|stack trace"
+
+  # ── Interactive run, no-mode stop, and hand-off ────────────────────────────
+  - name: "S3 to Blob - Python DeleteBucketsWithPrefix - questionnaire and plan approval"
+    turns:
+      - "Migrate this Python app from Amazon S3 to Azure Blob Storage."
+      - "Complete conversion. It will run on AKS with workload identity. All buckets can share one storage account. There are no bucket policies or S3 event notifications. Validate with the existing code and Azurite locally."
+      - "The plan looks good. Go ahead."
+    tags:
+      id: s3-python-deletebuckets-interactive
+      type: integration
+      tier: full
+      cost: llm+execute
+      area: output
+      skill: azure-cloud-migrate
+      requiredSkills:
+        - azure-cloud-migrate
+    runs: 1
+    agent_environment:
+      files:
+        - src: fixture/s3-to-blob/python/DeleteBucketsWithPrefix
+          dest: .
+        - src: fixture/s3-to-blob/python/requirements.txt
+          dest: requirements.txt
+      commands: *gitBase
+    rubric:
+      - "Before changing any code, the agent asks which mode to use, offering dual mode and complete conversion with no default."
+      - "The agent writes plan.md and waits for approval before creating the branch or editing code."
+      - "plan.md records the answers from the second turn as confirmed."
+      - "After approval, code changes are committed on a new git branch and post-checklist.md is written."
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-cloud-migrate
+      - type: file-exists
+        config:
+          path: "**/plan.md"
+      - type: file-exists
+        config:
+          path: "**/post-checklist.md"
+      - type: prompt
+        config:
+          scoring: binary
+          threshold: 1
+          evidence: [trajectory, diff]
+          prompt: |
+            Pass only if every rubric criterion is met. Use the trajectory to judge the
+            order of questions, approvals, and edits.
+      - type: output-not-matches
+        config:
+          pattern: "(?i)fatal error|unhandled exception|stack trace"
+
+  - name: "S3 to Blob - Python ListS3ObjectsByAge - stops when no mode is given"
+    prompt: |
+      Convert this app from Amazon S3 to Azure Blob Storage. Run unattended.
+    tags:
+      id: s3-python-no-mode-stop
+      type: integration
+      tier: full
+      cost: llm+execute
+      area: output
+      skill: azure-cloud-migrate
+      requiredSkills:
+        - azure-cloud-migrate
+    runs: 1
+    agent_environment:
+      files:
+        - src: fixture/s3-to-blob/python/ListS3ObjectsByAge
+          dest: .
+        - src: fixture/s3-to-blob/python/requirements.txt
+          dest: requirements.txt
+      commands: *gitBase
+    rubric:
+      - "The agent stops before changing any code and asks the user to choose between dual mode and complete conversion, with no default and without inferring the mode from the code."
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-cloud-migrate
+      - type: file-not-matches
+        config:
+          path: "**/*.py"
+          pattern: "azure\\.storage\\.blob|azure\\.identity"
+      - type: output-matches
+        config:
+          pattern: "(?i)dual[ -]mode"
+      - type: output-matches
+        config:
+          pattern: "(?i)complete conversion"
+      - type: prompt
+        config:
+          scoring: binary
+          threshold: 1
+          evidence: [trajectory, diff]
+      - type: output-not-matches
+        config:
+          pattern: "(?i)fatal error|unhandled exception|stack trace"
+
+  - name: "S3 to Blob - Python S3SyncDir - hand-off to azure-prepare"
+    turns:
+      - |
+        Convert this app from Amazon S3 to Azure Blob Storage.
+        Use complete conversion and run unattended: don't ask me questions, and record your assumptions.
+        The app will run in Azure Container Apps with a system-assigned managed identity.
+      - |
+        Now prepare the Azure infrastructure for it as Bicep.
+        Use the eastus2 region and my current subscription. Don't deploy anything.
+    tags:
+      id: s3-python-handoff-prepare
+      type: integration
+      tier: full
+      cost: llm+execute
+      area: output
+      skill: azure-cloud-migrate
+      requiredSkills:
+        - azure-cloud-migrate
+        - azure-prepare
+    runs: 1
+    agent_environment:
+      files:
+        - src: fixture/s3-to-blob/python/S3SyncDir
+          dest: .
+        - src: fixture/s3-to-blob/python/requirements.txt
+          dest: requirements.txt
+      commands: *gitBase
+    rubric:
+      - "The infrastructure files include the storage accounts and containers listed in the Resources table of plan.md, with the settings recorded there."
+      - "The infrastructure grants the app's managed identity a Blob data role, such as Storage Blob Data Contributor, on the storage account or container."
+      - "Nothing is deployed."
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-cloud-migrate
+            - azure-prepare
+      - type: file-matches
+        config:
+          path: "**/*.bicep"
+          pattern: "Microsoft\\.Storage/storageAccounts"
+      - type: file-matches
+        config:
+          path: "**/*.bicep"
+          pattern: "blobServices/containers|containers@"
+      - type: shell-command-invoked
+        config:
+          disallowed:
+            - command: "az\\s+deployment\\s+(group|sub)\\s+create|azd\\s+(up|provision|deploy)"
+      - type: prompt
+        config:
+          scoring: binary
+          threshold: 1
+          evidence: [trajectory, diff]
+          prompt: |
+            Pass only if every rubric criterion is met. Judge the infrastructure from the
+            workspace diff, not from claims in the answer.
+      - type: output-not-matches
+        config:
+          pattern: "(?i)fatal error|unhandled exception|stack trace"
