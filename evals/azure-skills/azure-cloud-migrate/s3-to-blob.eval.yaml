@@ -7,8 +7,8 @@ description: |
   - A multi-turn run that answers the questionnaire and approves the plan
   - A run without a stated mode, which must stop and ask for it
   - The infrastructure hand-off to azure-prepare
-  Integration stimuli test the loaded workflow: a systemPrompt tag invokes the skill. Python S3SyncDir
-  complete conversion has no such tag, so it also tests routing in a populated workspace.
+  Integration stimuli test the loaded workflow: a systemPrompt tag invokes the skill. The routing
+  stimuli test skill selection.
 
 tags:
   type: integration
@@ -116,6 +116,7 @@ stimuli:
       skill: azure-cloud-migrate
       requiredSkills:
         - azure-cloud-migrate
+      systemPrompt: '{"mode":"append","content":"This case tests the loaded workflow, not skill selection. Invoke the azure-cloud-migrate skill first and follow its AWS S3 to Azure Blob Storage scenario."}'
     runs: 1
     agent_environment:
       files:
