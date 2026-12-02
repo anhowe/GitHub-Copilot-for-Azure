@@ -52,7 +52,7 @@ In W4, watch for the common silent regressions: SAS lifetime (Rule 8, [SAS](rule
 
 - **Unsupported operation:** throw `NotSupportedException` (.NET), `UnsupportedOperationException` (Java), or `NotImplementedError` (Python), or return HTTP 501 from a service. Never return success.
 - **Partial mapping or behavior change:** implement it as its rule describes.
-- Either way, add a `MIGRATION NOTE:` at the call site, in the [global rules](global-rules.md#migration-note-comments) format, and a row in `plan.md` section 7 with the rule and `file:line`.
+- Either way, add a `MIGRATION NOTE:` at the call site, in the [global rules](global-rules.md#migration-note-comments) format, and a row in `plan.md` section 7 with the rule and `file:line`: one row per note, so a gap at three call sites gets three rows.
 - Use notes only for gaps; the mode and other decisions stay in `plan.md`.
 
 ## Self-check loop
@@ -65,7 +65,7 @@ After the last work item, run every check. Rate findings with the [severity rubr
 | Tests | `dotnet test`, `mvn test`, or `pytest`, with Azurite for Blob tests | All pass, and no assertion is weaker than before (Rule 15) |
 | Vulnerable packages | .NET: `dotnet list package --vulnerable --include-transitive`. Java: `mvn org.owasp:dependency-check-maven:check` (its first run downloads vulnerability data and is slow). Python: `pip-audit -r requirements.txt` | No added package has a known vulnerability. Report existing ones; don't fix them. |
 | Consistency | Review `git --no-pager diff <base-commit> HEAD` against `plan.md` | Each changed S3 call keeps its behavior or has a note; no forbidden substitution from the global rules; no unrelated changes |
-| Completeness | Rerun the inventory script on the same root, and run `git --no-pager grep -n "MIGRATION NOTE:"` | Complete conversion: no S3 reference outside a `MIGRATION NOTE:`. Dual mode: S3 references only on the S3 path, one read of the backend setting, and an Azure implementation for every S3 entry point. The note count equals the gap rows in `plan.md`. |
+| Completeness | Rerun the inventory script on the same root, and run `git --no-pager grep -n "MIGRATION NOTE:"` | Complete conversion: no S3 reference outside a `MIGRATION NOTE:`. Dual mode: S3 references only on the S3 path, one read of the backend setting, and an Azure implementation for every S3 entry point. The note count equals the gap rows in `plan.md`; on a mismatch, add the missing rows or move decisions out of notes, then recount. |
 
 Ignore inventory findings under `<workspace-root-basename>-azure/`.
 
