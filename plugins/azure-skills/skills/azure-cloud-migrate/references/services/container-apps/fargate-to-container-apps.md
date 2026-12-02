@@ -45,7 +45,7 @@ Guidance for migrating AWS Fargate (ECS) containerized workloads to Azure Contai
 
 | AWS Service | Azure Equivalent | Notes |
 |-------------|------------------|-------|
-| S3 | Azure Blob Storage | SDK change (boto3 → azure-storage-blob) |
+| S3 | Azure Blob Storage | Convert SDK code with [S3 to Blob Storage](../storage/s3-to-blob.md), not a plain boto3 → azure-storage-blob swap |
 | DynamoDB | Azure Cosmos DB | API compatibility or code changes |
 | SQS | Azure Service Bus / Queue Storage | SDK change |
 | SNS | Azure Event Grid / Service Bus Topics | SDK change |

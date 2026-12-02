@@ -65,7 +65,7 @@ The report MUST be saved as `migration-assessment-report.md` inside the output d
 |-------------|------------------|----------------------|-------|
 | Lambda | Azure Functions | | |
 | API Gateway | Azure Functions HTTP Trigger / APIM | | |
-| S3 | Azure Blob Storage | | |
+| S3 | Azure Blob Storage | | Convert S3 SDK code with [S3 to Blob Storage](../storage/s3-to-blob.md) |
 | DynamoDB | Cosmos DB | | |
 | SQS | Service Bus / Storage Queue | | |
 | SNS | Event Grid | | |

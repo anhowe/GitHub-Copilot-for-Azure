@@ -27,7 +27,7 @@
 ### 5. Dependencies
 - **Databases**: RDS → Azure Database for PostgreSQL/MySQL/SQL
 - **Cache**: ElastiCache → Azure Cache for Redis
-- **Storage**: S3 → Azure Blob Storage (SDK: boto3 → azure-storage-blob)
+- **Storage**: S3 → Azure Blob Storage (SDK code: [S3 to Blob Storage](../storage/s3-to-blob.md))
 - **Messaging**: SQS/SNS → Service Bus / Event Grid
 - **Monitoring**: CloudWatch → Azure Monitor / Log Analytics (requires Log Analytics workspace on Container Apps environment)
 

@@ -8,7 +8,7 @@ Detailed guidance for migrating AWS Lambda functions to Azure Functions.
 |-------------|------------------|
 | Lambda | Azure Functions |
 | API Gateway | Azure Functions HTTP Trigger / API Management |
-| S3 | Azure Blob Storage |
+| S3 | Azure Blob Storage ([S3 SDK code](../storage/s3-to-blob.md)) |
 | S3 Event | Azure Blob Storage + Event Grid |
 | DynamoDB | Cosmos DB |
 | SQS | Azure Service Bus / Storage Queue |

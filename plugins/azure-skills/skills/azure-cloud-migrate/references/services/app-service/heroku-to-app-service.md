@@ -75,7 +75,7 @@ Heroku worker dynos have no direct App Service equivalent. Migration paths:
 | Memcachier | Azure Cache for Redis | Redis supports memcache patterns |
 | Bonsai (Elasticsearch) | Azure AI Search or Elastic on Azure | Search service migration |
 | Heroku Scheduler | Azure Functions Timer trigger | Cron-based scheduling |
-| Bucketeer (S3) | Azure Blob Storage | Object storage migration |
+| Bucketeer (S3) | Azure Blob Storage | Object storage migration; SDK code: [S3 to Blob Storage](../storage/s3-to-blob.md) |
 
 ## Config Vars → App Configuration / Key Vault
 

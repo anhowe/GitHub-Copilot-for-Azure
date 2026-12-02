@@ -16,7 +16,7 @@ Detailed guidance for migrating AWS Elastic Beanstalk applications to Azure App 
 | RDS (SQL Server) | Azure SQL Database |
 | ElastiCache (Redis) | Azure Cache for Redis |
 | ElastiCache (Memcached) | Azure Cache for Redis |
-| S3 | Azure Blob Storage |
+| S3 | Azure Blob Storage ([S3 SDK code](../storage/s3-to-blob.md)) |
 | ALB / ELB | App Service built-in LB / Azure Front Door |
 | Route 53 | Azure DNS |
 | ACM (Certificate Manager) | App Service Managed Certificate |
