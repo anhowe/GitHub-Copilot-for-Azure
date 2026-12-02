@@ -18,7 +18,7 @@ Scope is decided per root folder: scan one app of a monorepo by passing its fold
 This scenario is the exception to the skill's output rule:
 
 - **Code changes** land in place on a new git branch, such as `s3-to-blob-conversion`, created from the current commit. Ask before committing or stashing uncommitted changes. Never push, force-push, or rewrite history.
-- **Artifacts** go to `<workspace-root-basename>-azure/` inside the workspace root (for example `myapp/myapp-azure/plan.md`), never beside it: `plan.md`, `migration-status.md`, and `post-checklist.md`. Keep the folder out of commits.
+- **Artifacts** go to `<workspace-root-basename>-azure/` inside the workspace root, never beside it: for workspace `/src/myapp`, write `/src/myapp/myapp-azure/plan.md`, not `/src/myapp-azure/plan.md`. They are `plan.md`, `migration-status.md`, and `post-checklist.md`. Keep the folder out of commits.
 
 ## Phases
 

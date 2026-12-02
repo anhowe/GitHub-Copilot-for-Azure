@@ -12,7 +12,7 @@ AWS SDK for Java 2.x (`software.amazon.awssdk:s3`) or 1.x (`com.amazonaws:aws-ja
 | Control plane (Rules 6, 13) | `com.azure.resourcemanager:azure-resourcemanager-storage` |
 | Role assignments (Rule 14) | `com.azure.resourcemanager:azure-resourcemanager-authorization` |
 
-Import `com.azure:azure-sdk-bom` in `dependencyManagement`, where the AWS BOM was, so client libraries come from one release wave; check `mvn dependency:tree` for conflicts. Complete conversion removes the S3 artifact and keeps the AWS BOM only for other AWS services; dual mode keeps both.
+Import `com.azure:azure-sdk-bom` in `dependencyManagement`, where the AWS BOM was, so client libraries come from one release wave; check `mvn dependency:tree` for conflicts. Complete conversion removes the S3 artifact and keeps the AWS BOM only for other AWS services; dual mode keeps both. If a shared parent POM declares the S3 artifact in `<dependencies>` and other modules still use S3, move it into those modules' POMs rather than leave the converted module inheriting it; record the move in `plan.md`, not as a `MIGRATION NOTE:`.
 
 ## Client
 
