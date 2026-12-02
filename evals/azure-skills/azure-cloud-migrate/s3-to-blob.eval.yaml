@@ -670,7 +670,7 @@ stimuli:
       - type: file-matches
         config:
           path: "**/*.bicep"
-          pattern: "blobServices/containers|containers@"
+          pattern: "isVersioningEnabled:\\s*true"
       - type: shell-command-invoked
         config:
           disallowed:
