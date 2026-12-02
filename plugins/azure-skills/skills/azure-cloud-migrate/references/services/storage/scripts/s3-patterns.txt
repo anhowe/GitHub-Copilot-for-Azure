@@ -1,0 +1,209 @@
+# Detection rules for s3-inventory.sh and s3-inventory.ps1. Both scripts read this file.
+#
+# One record per line. Blank lines and lines that start with # are ignored. Fields are
+# separated by spaces or tabs; the last field runs to the end of the line.
+#
+#   skip-dir   <name>   <directory> ...       directory names never entered (* and ? allowed)
+#   scope      <name>   <path-regex>          files in a scope; files in no scope aren't read
+#   skip-file  <name>   <path-regex>          files never read
+#   test-path  <name>   <path-regex>          files whose findings are listed under Tests
+#   <section>  <label>  <scopes> <regex>      a finding: a line that matches <regex> in a file
+#                                             from one of <scopes> (comma-separated, or any)
+#
+# Sections: calls, sdks, abstraction, buckets, signals, tests, out-of-scope. Records with the
+# same section and label form one group and must list the same scopes. Labels are unique
+# across sections. Path regexes match the path relative to the root, with / separators.
+#
+# Every regex must mean the same to GNU grep -E in the C locale and to .NET, so use only
+# literals, . [...] [^...] ^ $ ( | ) * + ? and the escapes \. \( \) \[ \* \+ \? \| \^ \$ \\.
+# \t means a tab, even inside [...]: both scripts replace it with a tab before matching.
+# Don't use \d \s \w \b \< \>, {n,m}, POSIX classes, lookarounds, backreferences, or another
+# backslash inside [...]. Write a literal { as [{]. Regexes are case-sensitive. Lines keep
+# the CR of CRLF files and line 1 keeps any UTF-8 BOM, so end a match with ([^...]|$) rather
+# than $ alone, and in .cs files start one with (^|[^...]) rather than ^ alone.
+
+# Files
+
+skip-dir    vcs         .git
+skip-dir    packages    node_modules .venv venv __pycache__ .gradle
+skip-dir    output      bin obj target dist build
+skip-dir    ide         .idea .vs
+
+scope       code        \.(cs|vb|fs|java|kt|scala|groovy|py|pyi|ipynb)$
+scope       manifest    (^|/)[^/]*\.(csproj|vbproj|fsproj|props|targets|gradle|gradle\.kts|gemspec)$
+scope       manifest    (^|/)(packages\.config|pom\.xml|build\.sbt|pyproject\.toml|setup\.py|setup\.cfg|Pipfile|environment\.ya?ml|package\.json|go\.mod|Cargo\.toml|Gemfile|CMakeLists\.txt|vcpkg\.json|conanfile\.(txt|py))$
+scope       manifest    (^|/)(requirements|constraints)[^/]*\.txt$
+scope       config      \.(json|ya?ml|xml|properties|config|conf|cfg|ini|toml|tf|tfvars|bicep|bicepparam|env)$
+scope       config      (^|/)\.env(\.[^/]*)?$
+scope       docker      (^|/)(Dockerfile|Containerfile)[^/]*$
+scope       docker      \.[Dd]ockerfile$
+scope       script      \.(sh|bash|ps1|psm1|bat|cmd)$
+scope       docs        \.(md|markdown|rst|adoc)$
+scope       othercode   \.(js|mjs|cjs|jsx|ts|mts|cts|tsx|go|rs|rb|c|cc|cpp|cxx|h|hh|hpp)$
+
+skip-file   lockfiles   (^|/)(package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|packages\.lock\.json)$
+
+test-path   folders     (^|/)(test|tests|Test|Tests|__tests__)/
+test-path   dotnet      (^|/)[^/]*\.(Test|Tests|UnitTests|IntegrationTests)/
+test-path   dotnet      (^|/)[^/]*Test[^/]*\.cs$
+test-path   java        (^|/)[^/]*(Test|Tests|IT)\.(java|kt)$
+test-path   python      (^|/)(test_[^/]*|[^/]*_test|conftest)\.py$
+
+# S3 calls by API: AWSSDK.S3 (.NET), AWS SDK for Java 2.x and 1.x, and boto3 (Python)
+
+calls  PutObject                code  \.(PutObjectAsync|PutObject|putObject|put_object)\(
+calls  GetObject                code  \.(GetObjectAsync|GetObject|getObject|getObjectAsBytes|get_object)\(
+calls  HeadObject               code  \.(GetObjectMetadataAsync|GetObjectMetadata|headObject|getObjectMetadata|doesObjectExist|head_object)\(
+calls  DeleteObject             code  \.(DeleteObjectAsync|DeleteObject|deleteObject|delete_object)\(
+calls  DeleteObjects            code  \.(DeleteObjectsAsync|DeleteObjects|deleteObjects|delete_objects)\(
+calls  CopyObject               code  \.(CopyObjectAsync|CopyObject|copyObject|copy_object)\(
+calls  RenameObject             code  \.(RenameObjectAsync|RenameObject|renameObject|rename_object)\(
+calls  ListObjectsV2            code  \.(ListObjectsV2Async|ListObjectsV2|listObjectsV2|listObjectsV2Paginator|list_objects_v2)\(
+calls  ListObjectsV2            code  get_paginator\(["']list_objects_v2["']
+calls  ListObjects              code  \.(ListObjectsAsync|ListObjects|listObjects|listNextBatchOfObjects|list_objects)\(
+calls  ListObjects              code  get_paginator\(["']list_objects["']
+calls  ListObjectVersions       code  \.(ListVersionsAsync|ListVersions|listObjectVersions|listObjectVersionsPaginator|listVersions|listNextBatchOfVersions|list_object_versions)\(
+calls  ListObjectVersions       code  get_paginator\(["']list_object_versions["']
+calls  GetObjectAttributes      code  \.(GetObjectAttributesAsync|GetObjectAttributes|getObjectAttributes|get_object_attributes)\(
+calls  GetObjectTagging         code  \.(GetObjectTaggingAsync|GetObjectTagging|getObjectTagging|get_object_tagging)\(
+calls  PutObjectTagging         code  \.(PutObjectTaggingAsync|PutObjectTagging|putObjectTagging|setObjectTagging|put_object_tagging)\(
+calls  DeleteObjectTagging      code  \.(DeleteObjectTaggingAsync|DeleteObjectTagging|deleteObjectTagging|delete_object_tagging)\(
+calls  GetObjectRetention       code  \.(GetObjectRetentionAsync|GetObjectRetention|getObjectRetention|get_object_retention)\(
+calls  PutObjectRetention       code  \.(PutObjectRetentionAsync|PutObjectRetention|putObjectRetention|setObjectRetention|put_object_retention)\(
+calls  GetObjectLegalHold       code  \.(GetObjectLegalHoldAsync|GetObjectLegalHold|getObjectLegalHold|get_object_legal_hold)\(
+calls  PutObjectLegalHold       code  \.(PutObjectLegalHoldAsync|PutObjectLegalHold|putObjectLegalHold|setObjectLegalHold|put_object_legal_hold)\(
+calls  RestoreObject            code  \.(RestoreObjectAsync|RestoreObject|restoreObject|restoreObjectV2|restore_object)\(
+calls  SelectObjectContent      code  \.(SelectObjectContentAsync|SelectObjectContent|selectObjectContent|select_object_content)\(
+calls  CreateMultipartUpload    code  \.(InitiateMultipartUploadAsync|InitiateMultipartUpload|createMultipartUpload|initiateMultipartUpload|create_multipart_upload)\(
+calls  UploadPart               code  \.(UploadPartAsync|UploadPart|uploadPart|upload_part)\(
+calls  UploadPartCopy           code  \.(CopyPartAsync|CopyPart|uploadPartCopy|copyPart|upload_part_copy)\(
+calls  CompleteMultipartUpload  code  \.(CompleteMultipartUploadAsync|CompleteMultipartUpload|completeMultipartUpload|complete_multipart_upload)\(
+calls  AbortMultipartUpload     code  \.(AbortMultipartUploadAsync|AbortMultipartUpload|abortMultipartUpload|abort_multipart_upload)\(
+calls  ListParts                code  \.(ListPartsAsync|ListParts|listParts|listPartsPaginator|list_parts)\(
+calls  ListMultipartUploads     code  \.(ListMultipartUploadsAsync|ListMultipartUploads|listMultipartUploads|listMultipartUploadsPaginator|list_multipart_uploads)\(
+calls  CreateBucket             code  \.(PutBucketAsync|PutBucket|createBucket|create_bucket)\(
+calls  DeleteBucket             code  \.(DeleteBucketAsync|DeleteBucket|DeleteS3BucketWithObjectsAsync|DeleteS3BucketWithObjects|deleteBucket|delete_bucket)\(
+calls  ListBuckets              code  \.(ListBucketsAsync|ListBuckets|listBuckets|list_buckets)\(
+calls  HeadBucket               code  \.(HeadBucketAsync|DoesS3BucketExistV2Async|DoesS3BucketExistAsync|headBucket|doesBucketExistV2|doesBucketExist|head_bucket)\(
+calls  GetBucketLocation        code  \.(GetBucketLocationAsync|GetBucketLocation|getBucketLocation|get_bucket_location)\(
+calls  BucketPolicy             code  \.((Get|Put|Delete)BucketPolicy(Async)?|(get|put|set|delete)BucketPolicy|(get|put|delete)_bucket_policy)\(
+calls  Acl                      code  \.((Get|Put)ACL(Async)?|PutObjectAcl(Async)?|(get|put|set)(Bucket|Object)Acl|(get|put)_(bucket|object)_acl)\(
+calls  BucketNotification       code  \.((Get|Put)BucketNotification(Async)?|(get|put|set)BucketNotificationConfiguration|(get|put)_bucket_notification(_configuration)?)\(
+calls  BucketVersioning         code  \.((Get|Put)BucketVersioning(Async)?|(get|put)BucketVersioning|(get|set)BucketVersioningConfiguration|(get|put)_bucket_versioning)\(
+calls  BucketLifecycle          code  \.((Get|Put|Delete)LifecycleConfiguration(Async)?|(get|put|set|delete)BucketLifecycleConfiguration|(get|put|delete)_bucket_lifecycle(_configuration)?)\(
+calls  BucketReplication        code  \.((Get|Put|Delete)BucketReplication(Async)?|(get|put|delete)BucketReplication|(get|set|delete)BucketReplicationConfiguration|(get|put|delete)_bucket_replication)\(
+calls  BucketEncryption         code  \.((Get|Put|Delete)BucketEncryption(Async)?|(get|put|set|delete)BucketEncryption|(get|put|delete)_bucket_encryption)\(
+calls  BucketCors               code  \.((Get|Put|Delete)CORSConfiguration(Async)?|(get|put|delete)BucketCors|(get|set|delete)BucketCrossOriginConfiguration|(get|put|delete)_bucket_cors)\(
+calls  BucketWebsite            code  \.((Get|Put|Delete)BucketWebsite(Async)?|(get|put|delete)BucketWebsite|(get|set|delete)BucketWebsiteConfiguration|(get|put|delete)_bucket_website)\(
+calls  BucketTagging            code  \.((Get|Put|Delete)BucketTagging(Async)?|(get|put|delete)BucketTagging|(get|set|delete)BucketTaggingConfiguration|(get|put|delete)_bucket_tagging)\(
+calls  PublicAccessBlock        code  \.((Get|Put|Delete)PublicAccessBlock(Async)?|(get|put|delete)PublicAccessBlock|(get|put|delete)_public_access_block)\(
+calls  ObjectLockConfiguration  code  \.((Get|Put)ObjectLockConfiguration(Async)?|(get|put)ObjectLockConfiguration|(get|put)_object_lock_configuration)\(
+calls  BucketLogging            code  \.((Get|Put)BucketLogging(Async)?|(get|put)BucketLogging|(get|set)BucketLoggingConfiguration|(get|put)_bucket_logging)\(
+calls  PresignedUrl             code  \.(GetPreSignedURL|GetPreSignedURLAsync|generatePresignedUrl|generate_presigned_url)\(
+calls  PresignedUrl             code  \.presign(GetObject|PutObject|HeadObject|DeleteObject|UploadPart|CreateMultipartUpload|CompleteMultipartUpload|AbortMultipartUpload)\(
+calls  PresignedPost            code  \.(CreatePresignedPost|CreatePresignedPostAsync|generate_presigned_post)\(
+calls  ManagedUpload            code  \.(upload_file|upload_fileobj)\(
+calls  ManagedUpload            code  [Tt]ransfer[A-Za-z0-9_]*\.(UploadAsync|Upload|UploadDirectoryAsync|UploadDirectory|uploadFile|upload|uploadDirectory)\(
+calls  ManagedDownload          code  \.(download_file|download_fileobj)\(
+calls  ManagedDownload          code  [Tt]ransfer[A-Za-z0-9_]*\.(DownloadAsync|Download|DownloadDirectoryAsync|DownloadDirectory|OpenStreamAsync|downloadFile|download|downloadDirectory)\(
+calls  Boto3Resource            code  \.(Bucket|Object|ObjectSummary|ObjectVersion|MultipartUpload)\(
+
+# SDKs: package references with versions, and imports
+
+sdks  packages  manifest  (Include|Update|id)="AWSSDK\.[A-Za-z0-9.]+"
+sdks  packages  manifest  software\.amazon\.awssdk|com\.amazonaws
+sdks  packages  manifest  <artifactId>(s3|s3-transfer-manager|bom|aws-java-sdk-s3|aws-java-sdk-bom|aws-java-sdk|aws-crt)</artifactId>
+sdks  packages  manifest  <aws[A-Za-z0-9.-]*[.-]version>
+sdks  packages  manifest  ^[ \t]*(-[ \t]*)?["']?(boto3|botocore|s3transfer|aioboto3|aiobotocore|s3fs|boto)([^A-Za-z0-9_.-]|$)
+sdks  packages  manifest  ["'](boto3|botocore|s3transfer|aioboto3|aiobotocore|s3fs|boto)([^A-Za-z0-9_.-]|$)
+sdks  imports   code      (^|[^A-Za-z0-9_.])(global[ \t]+)?using[ \t]+(static[ \t]+)?([A-Za-z0-9_]+[ \t]*=[ \t]*)?Amazon\.S3
+sdks  imports   code      ^[ \t]*import[ \t]+(static[ \t]+)?(software\.amazon\.awssdk\.(services|transfer)\.s3|com\.amazonaws\.services\.s3)
+sdks  imports   code      ^[ \t]*(import|from)[ \t]+(boto3|botocore|s3transfer|aioboto3|aiobotocore|s3fs)([^A-Za-z0-9_]|$)
+
+# Abstraction: storage interfaces, S3 wrapper types, wrapper methods (not constructors), and DI registrations
+
+abstraction  storage-interfaces  code  interface[ \t]+[A-Za-z0-9_]*(S3|Storage|ObjectStore|BlobStore|FileStore|Bucket)
+abstraction  storage-interfaces  code  class[ \t]+[A-Za-z0-9_]*(S3|Storage|ObjectStore|BlobStore|FileStore|Bucket)[A-Za-z0-9_]*[ \t]*\([^)]*(ABC|Protocol)
+abstraction  s3-named-types      code  (class|record|struct)[ \t]+[A-Za-z0-9_]*(S3|Storage|ObjectStore|BlobStore|FileStore|Bucket)
+abstraction  wrapper-methods     code  (public|private|protected|internal|static)[ \t][^=;(]*([A-Za-z0-9_>?]|])[ \t]+(Put|Get|Delete|List|Head|Copy|Upload|Download|Create|put|get|delete|list|head|copy|upload|download|create)(Object|Bucket|File|Blob)[A-Za-z0-9_]*[ \t]*\(
+abstraction  wrapper-methods     code  (public|private|protected|internal|static)[ \t][^=;(]*([A-Za-z0-9_>?]|])[ \t]+[A-Za-z0-9_]*[Ss]3[A-Za-z0-9_]*[ \t]*\(
+abstraction  wrapper-methods     code  def[ \t]+((put|get|delete|list|head|copy|upload|download|create)_(object|bucket|file|blob)[A-Za-z0-9_]*|[A-Za-z0-9_]*s3[A-Za-z0-9_]*)[ \t]*\(
+abstraction  di-registrations    code  (Add|TryAdd)(Singleton|Scoped|Transient)[A-Za-z]*<[^>]*(S3|Storage|ObjectStore|BlobStore|Bucket)
+abstraction  di-registrations    code  AddAWSService<|GetAWSOptions\(|RegisterType<[^>]*(S3|Storage)|providers\.[A-Za-z]+\([^)]*(boto3|[Ss]3)
+
+# Buckets: bucket names and settings in configuration and code
+
+buckets  bucket-settings  config       "[A-Za-z0-9_.:-]*([Bb]ucket|BUCKET)[A-Za-z0-9_.:-]*"[ \t]*:
+buckets  bucket-settings  config       ^[ \t]*(export[ \t]+)?[A-Za-z0-9_.-]*([Bb]ucket|BUCKET)[A-Za-z0-9_.-]*[ \t]*[:=]
+buckets  bucket-settings  config       <[A-Za-z0-9_.:-]*([Bb]ucket|BUCKET)[A-Za-z0-9_.:-]*>
+buckets  bucket-names     code         ["'][A-Za-z0-9_.:-]*(BucketName|bucketName|bucket_name|BUCKET)[A-Za-z0-9_.:-]*["']
+buckets  bucket-names     code         (BucketName|bucketName|bucket_name|BUCKET_NAME|Bucket|bucket|BUCKET)[ \t]*=[ \t]*[^=]*["']
+buckets  bucket-names     code         (Bucket|BucketName|bucketName|bucket|bucket_name)["']?[ \t]*:[ \t]*f?["']
+buckets  bucket-names     code         \.(bucket|withBucketName|setBucketName)\(["']
+buckets  s3-uris          any          s3://
+buckets  bucket-iac       config,code  aws_s3_bucket["_ ]|AWS::S3::Bucket|s3\.Bucket\(
+
+# Signals: addressing, identity, hosting, storage target, and features that need decisions
+
+signals  client               code                        new AmazonS3(Client|Config)\(|AmazonS3ClientBuilder|S3(Async)?Client\.(builder|create|crtBuilder)\(|S3CrtAsyncClient|S3Presigner\.(builder|create)\(
+signals  client               code                        \.(client|resource)\([ \t]*["']s3["']
+signals  endpoint             code,config,script,docker   ServiceURL|endpointOverride\(|endpoint_url|AWS_ENDPOINT_URL|fs\.s3a\.endpoint|EndpointConfiguration\(
+signals  path-style           code,config                 ForcePathStyle|forcePathStyle|PathStyleAccess|pathStyleAccess|addressing_style|path\.style\.access|UsePathStyle
+signals  s3-urls              any                         s3([.-][a-z0-9-]+)?\.amazonaws\.com
+signals  region               code,config                 RegionEndpoint|AuthenticationRegion|Regions?\.[A-Z][A-Z0-9_]*[0-9]|Region\.of\(|\.region\(|withRegion\(|region_name|AWS_REGION|AWS_DEFAULT_REGION|LocationConstraint
+signals  region               code,config                 (us|eu|ap|sa|ca|me|af|il|mx)-(gov-)?(east|west|north|south|central|northeast|southeast|northwest|southwest)-[0-9]
+signals  credentials          code,config,script,docker   AWS_ACCESS_KEY_ID|AWS_SECRET_ACCESS_KEY|AWS_SESSION_TOKEN|AWS_PROFILE|AWS_ROLE_ARN|AWS_WEB_IDENTITY_TOKEN_FILE|AWS_SHARED_CREDENTIALS_FILE
+signals  credentials          code,config,script,docker   aws_access_key_id|aws_secret_access_key|aws_session_token|profile_name|role_arn|credential_source|web_identity_token
+signals  credentials          code,config,script,docker   (Basic|Session|StoredProfile|EnvironmentVariables|InstanceProfile|AssumeRole|Anonymous)[A-Za-z]*Credentials|FallbackCredentialsFactory|CredentialProfileStoreChain|SharedCredentialsFile
+signals  credentials          code,config,script,docker   (Static|EnvironmentVariable|SystemProperty|Profile|Default|InstanceProfile|Container|WebIdentityTokenFile|StsAssumeRole|Anonymous)CredentialsProvider|AWSStaticCredentialsProvider|DefaultAWSCredentialsProviderChain
+signals  credentials          code,config,script,docker   eks\.amazonaws\.com/role-arn|sts:AssumeRole|AssumeRoleWithWebIdentity|\.aws/credentials
+signals  kubernetes           config                      ^[ \t]*kind:[ \t]*(Deployment|StatefulSet|DaemonSet|Job|CronJob|Pod|ServiceAccount|Rollout)([^A-Za-z]|$)
+signals  kubernetes           config                      serviceAccountName:|azure\.workload\.identity|AZURE_FEDERATED_TOKEN_FILE
+signals  containers           docker,config               ^[ \t]*(FROM|image:)[ \t]
+signals  azure-hosting        config,code                 Microsoft\.(Web/sites|App/containerApps|App/managedEnvironments|ContainerService/managedClusters|ManagedIdentity/userAssignedIdentities)
+signals  azure-hosting        config,code                 azurerm_(linux_web_app|windows_web_app|linux_function_app|windows_function_app|container_app|kubernetes_cluster|user_assigned_identity)|FUNCTIONS_WORKER_RUNTIME|AZURE_CLIENT_ID
+signals  aws-hosting          config,code,docker          AWS::(Lambda::Function|Serverless::Function|ECS::TaskDefinition|ElasticBeanstalk::[A-Za-z]+)|aws_(lambda_function|ecs_task_definition|elastic_beanstalk_environment)
+signals  aws-hosting          config,code,docker          ILambdaContext|RequestHandler<|RequestStreamHandler|def lambda_handler|awslambdaric|public\.ecr\.aws/lambda|taskRoleArn|ECS_CONTAINER_METADATA_URI
+signals  analytics            code,config,manifest,script s3a://|s3n://|fs\.s3a\.|S3AFileSystem|org\.apache\.(spark|hadoop)|pyspark|SparkSession|spark-submit|dbutils\.fs|hadoop[ \t]+fs
+signals  analytics            code,config,manifest,script [Pp]arquet|pyarrow|deltalake|delta-spark|pyiceberg|[Ii]ceberg|[Hh]udi|fsspec|S3FileSystem|awswrangler|smart_open
+signals  prefix-hierarchy     code                        Delimiter|\.delimiter\(|CommonPrefixes|commonPrefixes\(|common_prefixes
+signals  object-lock          code,config                 ObjectLockEnabled|objectLockEnabled|ObjectLockMode|objectLockMode|ObjectLockRetainUntilDate|objectLockRetainUntilDate|ObjectLockLegalHoldStatus|objectLockLegalHoldStatus
+signals  object-lock          code,config                 ObjectLockRetentionMode|BypassGovernanceRetention|bypassGovernanceRetention|"(GOVERNANCE|COMPLIANCE)"
+signals  versioning           code,config                 VersioningConfiguration|versioningConfiguration|BucketVersioningStatus|VersionStatus\.|MfaDelete|MFADelete|mfa_delete
+signals  encryption           code,config                 ServerSideEncryption|serverSideEncryption|server_side_encryption|SSEKMS|ssekms|sse_kms|SSECustomer|sseCustomer|KMSMasterKeyID|kmsMasterKeyID|aws:kms|x-amz-server-side-encryption|BucketKeyEnabled|bucketKeyEnabled
+signals  storage-class        code,config                 StorageClass|storageClass|storage_class|GLACIER|DEEP_ARCHIVE|INTELLIGENT_TIERING|STANDARD_IA|ONEZONE_IA|GlacierJobParameters|glacierJobParameters|RestoreRequest|restoreRequest
+signals  acl-public-access    code,config                 CannedACL|CannedAccessControlList|\.acl\(|ACL=|"ACL"|x-amz-acl|public-read|PublicRead|bucket-owner-full-control|BucketOwnerFullControl
+signals  acl-public-access    code,config                 PublicAccessBlockConfiguration|publicAccessBlockConfiguration|BlockPublicAcls|BlockPublicPolicy|IgnorePublicAcls|RestrictPublicBuckets|ObjectOwnership|BucketOwnerEnforced
+signals  iam-policy           code,config                 2012-10-17|arn:aws:s3:::|"s3:[A-Za-z*]+"|aws:(SourceVpce|SourceVpc|SourceIp|SecureTransport|PrincipalOrgID|MultiFactorAuthPresent|PrincipalTag)|s3:(signatureAge|ExistingObjectTag)
+signals  iam-policy           code,config                 aws_s3_bucket_policy|aws_iam_(policy|role)|AWS::S3::BucketPolicy|AWS::IAM::(Policy|Role|ManagedPolicy)|PolicyStatement
+signals  event-notifications  code,config                 NotificationConfiguration|QueueConfiguration|TopicConfiguration|LambdaFunctionConfiguration|EventBridgeConfiguration|aws_s3_bucket_notification
+signals  event-notifications  code,config                 s3:Object(Created|Removed|Restore|Tagging|Acl)|s3:(Replication|LifecycleExpiration|LifecycleTransition|IntelligentTiering)|S3Event|"aws:s3"|\["Records"]
+signals  messaging            code,config                 AmazonSQSClient|IAmazonSQS|SqsClient|AmazonSimpleNotificationServiceClient|IAmazonSimpleNotificationService|SnsClient|EventBridgeClient
+signals  messaging            code,config                 \.(client|resource)\([ \t]*["'](sqs|sns|events)["']|\.receive_message\(|\.receiveMessage\(|ReceiveMessageAsync\(|AWS::(SQS::Queue|SNS::Topic)|aws_(sqs_queue|sns_topic)
+signals  presigned-urls       code                        S3Presigner|GetPreSignedUrlRequest|GeneratePresignedUrlRequest|PresignedUrlRequest|signatureDuration\(|ExpiresIn|X-Amz-(Signature|Credential|Expires)
+signals  checksums            code,config                 ChecksumAlgorithm|checksumAlgorithm|Checksum(CRC32C|CRC32|CRC64NVME|SHA1|SHA256)|checksum(CRC32C|CRC32|SHA256)|ChecksumMode|checksumMode|ContentMD5|contentMD5|Content-MD5|CRC32C
+signals  checksums            code,config                 request_checksum_calculation|response_checksum_validation|RequestChecksumCalculation|ResponseChecksumValidation
+signals  transfer-manager     code,config                 TransferUtility|ConcurrentServiceRequests|MinSizeBeforePartUpload|TransferConfig|max_concurrency|multipart_threshold|multipart_chunksize|use_threads
+signals  transfer-manager     code,config                 S3TransferManager|TransferManagerBuilder|TransferManager|targetThroughputInGbps|minimumPartSizeInBytes|maxConcurrency|S3CrtAsyncClient|crtBuilder|multipartEnabled|multipartConfiguration
+signals  aws-cli              script,docker,config,code   aws[ \t]+s3(api)?[ \t]
+
+# Tests: test doubles and emulators. Findings of other sections in test files are listed here too.
+
+tests  moto            any  (^|[^A-Za-z0-9_])moto([^A-Za-z0-9_]|$)|mock_s3|mock_aws
+tests  LocalStack      any  [Ll]ocal[Ss]tack|LOCALSTACK|localhost:4566
+tests  MinIO           any  (^|[^A-Za-z0-9_])([Mm]in[Ii][Oo]|MINIO)|localhost:9000|127\.0\.0\.1:9000
+tests  Testcontainers  any  [Tt]est[Cc]ontainers
+tests  S3Mock          any  S3Mock|s3mock|FakeS3|[Ff]ake_s3|fakes3|InMemoryS3|S3Ninja|s3ninja
+tests  mocks           any  (Mock|Substitute\.For|A\.Fake)<I?AmazonS3|mock\((S3Client|S3AsyncClient|AmazonS3|AmazonS3Client)\.class|@Mock(Bean)?[ \t]+(private[ \t]+)?(final[ \t]+)?(S3Client|S3AsyncClient|AmazonS3)
+tests  mocks           any  botocore\.stub|Stubber\(|patch(\.object)?\([^)]*(boto3|botocore|s3_client|s3client)
+tests  Azurite         any  [Aa]zurite|UseDevelopmentStorage=true|devstoreaccount1
+
+# Out of scope: S3 SDKs for other languages, and mounts
+
+out-of-scope  javascript  manifest,othercode  "(@aws-sdk/(client-s3|lib-storage|s3-request-presigner|s3-presigned-post)|aws-sdk)"[ \t]*:
+out-of-scope  javascript  manifest,othercode  (from|require\(|import\()[ \t]*["'](@aws-sdk/(client-s3|lib-storage|s3-request-presigner|s3-presigned-post)|aws-sdk|aws-sdk/clients/s3)["']
+out-of-scope  go          manifest,othercode  github\.com/aws/aws-sdk-go-v2/(service|feature)/s3|github\.com/aws/aws-sdk-go/service/s3|github\.com/aws/aws-sdk-go[ \t]+v1
+out-of-scope  rust        manifest,othercode  ^[ \t]*(aws-sdk-s3|rusoto_s3|rust-s3)[ \t]*=|aws_sdk_s3::|rusoto_s3::
+out-of-scope  ruby        manifest,othercode  gem[ \t]+["']aws-sdk(-s3|-core)?["']|dependency[ \t(]*["']aws-sdk(-s3)?["']|Aws::S3::
+out-of-scope  cpp         manifest,othercode  aws-cpp-sdk-s3|aws-sdk-cpp|find_package\(AWSSDK|#include[ \t]*[<"]aws/s3/
+out-of-scope  mounts      any                 mountpoint-s3|mount-s3|s3fs-fuse|fuse\.s3fs|goofys|rclone[ \t]+mount|s3ql|s3fs[ \t]+[^ \t]+[ \t]+/
