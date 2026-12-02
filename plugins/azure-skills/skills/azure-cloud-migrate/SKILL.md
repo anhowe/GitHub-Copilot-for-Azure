@@ -1,6 +1,6 @@
 ---
 name: azure-cloud-migrate
-description: "Assess and migrate cross-cloud workloads to Azure with reports and code conversion. Supports Lambda→Functions, Beanstalk/Heroku/App Engine→App Service, Fargate/Kubernetes/Cloud Run/Spring Boot→Container Apps. WHEN: migrate Lambda to Functions, AWS to Azure, migrate Beanstalk/Heroku/App Engine, Cloud Run, Fargate to ACA, ECS/Kubernetes/GKE/EKS to Container Apps, Spring Boot to Container Apps, S3/boto3 to Blob Storage, audit S3 to Blob."
+description: "Assess and migrate cross-cloud workloads to Azure with reports and code conversion. Supports Lambda→Functions, Beanstalk/Heroku/App Engine→App Service, Fargate/Kubernetes/Cloud Run/Spring Boot→Container Apps. WHEN: migrate Lambda to Functions, AWS to Azure, migrate Beanstalk/Heroku/App Engine, Cloud Run, Fargate to ACA, ECS/Kubernetes/GKE/EKS to Container Apps, Spring Boot to Container Apps, migrate or audit S3/boto3 to Blob Storage."
 license: MIT
 metadata:
   author: Microsoft
@@ -42,7 +42,7 @@ metadata:
 
 All output goes to `<workspace-root-basename>-azure/` at workspace root, where `<workspace-root-basename>` is the name of the top-level workspace directory itself (NOT a subdirectory within it). Never modify the source directory.
 
-**Exception — AWS S3 → Azure Blob Storage:** code changes land in place on a new git branch; artifacts still go to `<workspace-root-basename>-azure/` — see [s3-to-blob.md](references/services/storage/s3-to-blob.md).
+**Exception — AWS S3 → Azure Blob Storage:** code changes land in place on a new git branch; artifacts still go to `<workspace-root-basename>-azure/`, created inside the workspace root (not beside it) — see [s3-to-blob.md](references/services/storage/s3-to-blob.md).
 
 ## Steps
 

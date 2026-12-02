@@ -18,7 +18,7 @@ Scope is decided per root folder: scan one app of a monorepo by passing its fold
 This scenario is the exception to the skill's output rule:
 
 - **Code changes** land in place on a new git branch, such as `s3-to-blob-conversion`, created from the current commit. Ask before committing or stashing uncommitted changes. Never push, force-push, or rewrite history.
-- **Artifacts** go to `<workspace-root-basename>-azure/`: `plan.md`, `migration-status.md`, and `post-checklist.md`.
+- **Artifacts** go to `<workspace-root-basename>-azure/` inside the workspace root (for example `myapp/myapp-azure/plan.md`), never beside it: `plan.md`, `migration-status.md`, and `post-checklist.md`. Keep the folder out of commits.
 
 ## Phases
 
@@ -39,12 +39,12 @@ Record each phase and the last good commit in `migration-status.md` ([template](
 | **Dual mode** | Phased cutover, multicloud, or an optional Azure backend | S3 stays; Azure is added behind one backend setting, such as `STORAGE_BACKEND=s3\|azure`, defaulting to `s3`. Requires a storage abstraction. |
 | **Complete conversion** | Permanent move to Azure | S3 is removed; S3 identifiers are renamed (Rule 4) |
 
-- ⛔ **Never infer the mode from code.** Take it from the user's request, the repository's custom instructions, or questionnaire question 1. Offer both options with no default.
+- ⛔ **Never infer the mode** from code, hosting, or wording such as "migrate to Azure". The user states it, by name or plainly ("keep S3 working", "remove S3"), in the request, the repository's custom instructions, or questionnaire question 1. Offer both options with no default.
 - Record the mode in the `plan.md` header.
 
 ## Unattended runs
 
-Run without pausing only when the user asks for an unattended run **and** states the mode. Then:
+Run without pausing only when the user asks for an unattended run **and** states the mode. ⛔ If the mode is missing, ask for it before changing anything, and wait: "don't ask me questions" doesn't cover the mode. With both:
 
 - Record answers the evidence supports as inferred, with their evidence; never infer the mode.
 - Skip plan approval; every other gate still applies.

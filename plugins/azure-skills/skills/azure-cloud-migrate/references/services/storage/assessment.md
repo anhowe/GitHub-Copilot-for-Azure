@@ -56,7 +56,7 @@ Ask only what the evidence can't answer.
 | 5 | Are bucket policies and S3 event notifications in scope? | Policy and notification code | [Access control](rules/access-control.md), [events](rules/events.md) |
 | 6 | How will we validate? | Tests and emulator use | [Tests](rules/tests.md) |
 
-1. **Mode.** ⛔ Never infer the mode from code or pick it for the user. Offer dual mode and complete conversion with no default, and don't proceed without an answer. If dual mode is chosen and no abstraction exists, say that building one comes first.
+1. **Mode.** ⛔ Never infer the mode from code or wording, or pick it for the user. Offer dual mode and complete conversion with no default, and don't proceed without an answer. If dual mode is chosen and no abstraction exists, say that building one comes first.
 2. **Hosting and identity.** The answer selects a managed identity or workload identity for production and a separate credential for local development, never a bare `DefaultAzureCredential` in production. With no deployment evidence, ask.
 3. **Storage target.** SDK object access → Blob Storage with a flat namespace, the default. Spark, Hadoop, Parquet, or directory renames → hierarchical namespace. Mounts that need file locks or atomic renames → Azure Files, which is out of scope: stop.
 4. **Buckets and accounts.** Different regions, redundancy, network rules, public access, or versioning require separate accounts; different encryption keys can stay in one account with a per-container encryption scope ([Rule 27](rules/containers-and-accounts.md)). With more than one bucket, run the Rule 27 inventory now, before any dependency changes, and record the bucket-to-account grouping and the setting that forced each split in sections 3 and 5.
