@@ -12,7 +12,7 @@ Phases 1–3 of the [S3 to Blob Storage scenario](s3-to-blob.md): Assess, Questi
 Gather evidence before asking anything.
 
 1. Run the read-only inventory on the app's root folder, or on one app's folder in a monorepo: `bash` [inventory script](scripts/s3-inventory.sh) `<root>`, or `pwsh -File` [PowerShell inventory script](scripts/s3-inventory.ps1) `-Root <root>`.
-2. Start `plan.md` from the [plan template](templates/plan.md) and paste the output, with its `file:line` references, into section 1. Don't drop findings.
+2. Start `plan.md` from the [plan template](templates/plan.md) and paste the output, with its `file:line` references, into section 1. Don't drop or summarize findings, however long the output.
 3. Read the code behind each finding. Record corrections next to the finding instead of deleting it.
 
 ### Storage abstraction
